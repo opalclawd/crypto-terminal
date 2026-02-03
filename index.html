@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #1a3a4a;
+            background: linear-gradient(180deg, #0d1520 0%, #0a0a0f 100%);
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+            margin-bottom: 5px;
+        }
+        
+        .header .subtitle {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        
+        .panel {
+            background: #0d1117;
+            border: 1px solid #1a3a4a;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background: linear-gradient(90deg, #1a3a4a 0%, #0d1117 100%);
+            padding: 10px 15px;
+            border-bottom: 1px solid #1a3a4a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-header h2 {
+            font-size: 14px;
+            color: #ffd700;
+            font-weight: 700;
+        }
+        
+        .panel-content {
+            padding: 15px;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-label {
+            color: #888;
+        }
+        
+        .stat-value {
+            font-weight: 700;
+        }
+        
+        .positive { color: #00ff88; }
+        .negative { color: #ff4757; }
+        .neutral { color: #ffd700; }
+        .cyan { color: #00d4ff; }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            text-align: left;
+            padding: 8px 5px;
+            color: #666;
+            font-weight: 400;
+            font-size: 11px;
+            border-bottom: 1px solid #1a3a4a;
+        }
+        
+        td {
+            padding: 8px 5px;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        
+        .symbol {
+            font-weight: 700;
+        }
+        
+        .btc { color: #f7931a; }
+        .eth { color: #627eea; }
+        .sol { color: #00d4ff; }
+        
+        .progress-bar {
+            width: 100px;
+            height: 8px;
+            background: #1a1a2e;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00d4ff);
+            transition: width 0.5s ease;
+        }
+        
+        .regime-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 16px;
+        }
+        
+        .regime-capitulation { background: #ff4757; color: #fff; }
+        .regime-fear { background: #ff6b35; color: #fff; }
+        .regime-neutral { background: #ffd700; color: #000; }
+        .regime-greed { background: #00ff88; color: #000; }
+        .regime-euphoria { background: #00d4ff; color: #000; }
+        
+        .fear-greed-meter {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .fg-value {
+            font-size: 36px;
+            font-weight: 700;
+        }
+        
+        .fg-bar {
+            flex: 1;
+            height: 20px;
+            background: linear-gradient(90deg, #ff4757 0%, #ff6b35 25%, #ffd700 50%, #00ff88 75%, #00d4ff 100%);
+            border-radius: 10px;
+            position: relative;
+        }
+        
+        .fg-indicator {
+            position: absolute;
+            top: -5px;
+            width: 4px;
+            height: 30px;
+            background: #fff;
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        
+        .signal {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin: 5px 0;
+            background: #1a1a2e;
+            border-radius: 4px;
+            border-left: 3px solid;
+        }
+        
+        .signal-bullish { border-color: #00ff88; }
+        .signal-bearish { border-color: #ff4757; }
+        .signal-neutral { border-color: #ffd700; }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+        
+        .loading::after {
+            content: '';
+            animation: dots 1.5s infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        
+        .funding-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+        }
+        
+        .polymarket-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        
+        .polymarket-question {
+            color: #ccc;
+            margin-bottom: 5px;
+        }
+        
+        .polymarket-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1a3a4a;
+            color: #00d4ff;
+            border: 1px solid #00d4ff;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+        }
+        
+        .refresh-btn:hover {
+            background: #00d4ff;
+            color: #0a0a0f;
+        }
+        
+        .last-updated {
+            text-align: center;
+            color: #444;
+            font-size: 11px;
+            margin-top: 20px;
+        }
+        
+        .wide-panel {
+            grid-column: 1 / -1;
+        }
+        
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            body {
+                font-size: 12px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CRYPTO TERMINAL</h1>
+            <div class="subtitle" id="timestamp">Loading...</div>
+        </div>
+        
+        <div class="grid">
+            <!-- Global Market -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>📊 GLOBAL MARKET</h2>
+                </div>
+                <div class="panel-content" id="global-market">
+                    <div class="loading">Loading</div>
+                </div>
+            </div>
+            
+            <!-- Sentiment -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>🎭 SENTIMENT & REGIME</h2>
+                </div>
+                <div class="panel-content" id="sentiment">
+                    <div class="loading">Loading</div>
+                </div>
+            </div>
+            
+            <!-- Price Action -->
+            <div class="panel wide-panel">
+                <div class="panel-header">
+                    <h2>💰 PRICE ACTION</h2>
+                </div>
+                <div class="panel-content" id="prices">
+                    <div class="loading">Loading</div>
+                </div>
+            </div>
+            
+            <!-- Derivatives -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>📈 DERIVATIVES</h2>
+                </div>
+                <div class="panel-content" id="derivatives">
+                    <div class="loading">Loading</div>
+                </div>
+            </div>
+            
+            <!-- DeFi TVL -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>🔒 DEFI TVL</h2>
+                </div>
+                <div class="panel-content" id="defi">
+                    <div class="loading">Loading</div>
+                </div>
+            </div>
+            
+            <!-- Polymarket -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>🎯 PREDICTION MARKETS</h2>
+                </div>
+                <div class="panel-content" id="polymarket">
+                    <div class="loading">Loading</div>
+                </div>
+            </div>
+            
+            <!-- Signals -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>⚡ SIGNALS</h2>
+                </div>
+                <div class="panel-content" id="signals">
+                    <div class="loading">Loading</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="last-updated">
+            Data: CoinGecko | Binance | Alternative.me | Polymarket | DeFiLlama<br>
+            Built by Opal for Mike
+        </div>
+    </div>
+    
+    <button class="refresh-btn" onclick="loadAllData()">↻ Refresh</button>
+    
+    <script>
+        const COINGECKO_API = 'https://api.coingecko.com/api/v3';
+        const ALTERNATIVE_API = 'https://api.alternative.me';
+        const POLYMARKET_API = 'https://gamma-api.polymarket.com';
+        const DEFILLAMA_API = 'https://api.llama.fi';
+        
+        function formatNumber(num, decimals = 2) {
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(2) + 'K';
+            return num.toFixed(decimals);
+        }
+        
+        function formatPrice(price) {
+            if (price >= 1000) return price.toLocaleString('en-US', {maximumFractionDigits: 0});
+            if (price >= 1) return price.toFixed(2);
+            return price.toFixed(4);
+        }
+        
+        function formatPct(pct) {
+            const sign = pct >= 0 ? '+' : '';
+            const cls = pct >= 0 ? 'positive' : 'negative';
+            return `<span class="${cls}">${sign}${pct.toFixed(2)}%</span>`;
+        }
+        
+        function getRegime(fg) {
+            if (fg <= 20) return { name: 'CAPITULATION', class: 'regime-capitulation' };
+            if (fg <= 35) return { name: 'FEAR', class: 'regime-fear' };
+            if (fg <= 55) return { name: 'NEUTRAL', class: 'regime-neutral' };
+            if (fg <= 75) return { name: 'GREED', class: 'regime-greed' };
+            return { name: 'EUPHORIA', class: 'regime-euphoria' };
+        }
+        
+        async function fetchJSON(url) {
+            try {
+                const res = await fetch(url);
+                return await res.json();
+            } catch (e) {
+                console.error('Fetch error:', url, e);
+                return null;
+            }
+        }
+        
+        async function loadGlobalMarket() {
+            const data = await fetchJSON(`${COINGECKO_API}/global`);
+            if (!data) return;
+            
+            const d = data.data;
+            document.getElementById('global-market').innerHTML = `
+                <div class="stat-row">
+                    <span class="stat-label">Total Market Cap</span>
+                    <span class="stat-value">$${formatNumber(d.total_market_cap.usd)} ${formatPct(d.market_cap_change_percentage_24h_usd)}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">24h Volume</span>
+                    <span class="stat-value">$${formatNumber(d.total_volume.usd)}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">BTC Dominance</span>
+                    <span class="stat-value">
+                        ${d.market_cap_percentage.btc.toFixed(1)}%
+                        <div class="progress-bar" style="display:inline-block;vertical-align:middle;margin-left:10px;">
+                            <div class="progress-fill" style="width:${d.market_cap_percentage.btc}%"></div>
+                        </div>
+                    </span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">ETH Dominance</span>
+                    <span class="stat-value">
+                        ${d.market_cap_percentage.eth.toFixed(1)}%
+                        <div class="progress-bar" style="display:inline-block;vertical-align:middle;margin-left:10px;">
+                            <div class="progress-fill" style="width:${d.market_cap_percentage.eth}%"></div>
+                        </div>
+                    </span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Active Cryptos</span>
+                    <span class="stat-value">${d.active_cryptocurrencies.toLocaleString()}</span>
+                </div>
+            `;
+        }
+        
+        async function loadSentiment() {
+            const data = await fetchJSON(`${ALTERNATIVE_API}/fng/?limit=7`);
+            if (!data) return;
+            
+            const current = parseInt(data.data[0].value);
+            const yesterday = data.data[1]?.value || '?';
+            const lastWeek = data.data[6]?.value || '?';
+            const regime = getRegime(current);
+            
+            document.getElementById('sentiment').innerHTML = `
+                <div class="fear-greed-meter">
+                    <div class="fg-value ${current <= 35 ? 'negative' : current >= 65 ? 'positive' : 'neutral'}">${current}</div>
+                    <div style="flex:1">
+                        <div style="color:#888;margin-bottom:5px;">${data.data[0].value_classification}</div>
+                        <div class="fg-bar">
+                            <div class="fg-indicator" style="left:${current}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="color:#666;font-size:11px;margin-bottom:15px;">
+                    Yesterday: ${yesterday} | Last Week: ${lastWeek}
+                </div>
+                <div style="text-align:center;">
+                    <span class="regime-badge ${regime.class}">${regime.name}</span>
+                </div>
+            `;
+            
+            return current;
+        }
+        
+        async function loadPrices() {
+            const data = await fetchJSON(`${COINGECKO_API}/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,binancecoin,ripple,cardano,dogecoin,avalanche-2,chainlink,polkadot,hyperliquid,jupiter-exchange-solana&order=market_cap_desc&sparkline=false&price_change_percentage=1h,24h,7d`);
+            if (!data) return;
+            
+            let html = `<table>
+                <tr>
+                    <th>Asset</th>
+                    <th>Price</th>
+                    <th>1H</th>
+                    <th>24H</th>
+                    <th>7D</th>
+                    <th>From ATH</th>
+                </tr>`;
+            
+            data.forEach(coin => {
+                const sym = coin.symbol.toUpperCase();
+                const symClass = sym === 'BTC' ? 'btc' : sym === 'ETH' ? 'eth' : sym === 'SOL' ? 'sol' : '';
+                const fromAth = ((coin.current_price - coin.ath) / coin.ath * 100);
+                
+                html += `<tr>
+                    <td class="symbol ${symClass}">${sym}</td>
+                    <td>$${formatPrice(coin.current_price)}</td>
+                    <td>${formatPct(coin.price_change_percentage_1h_in_currency || 0)}</td>
+                    <td>${formatPct(coin.price_change_percentage_24h || 0)}</td>
+                    <td>${formatPct(coin.price_change_percentage_7d_in_currency || 0)}</td>
+                    <td class="negative">${fromAth.toFixed(1)}%</td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            document.getElementById('prices').innerHTML = html;
+        }
+        
+        async function loadDerivatives() {
+            // Note: Binance futures API may have CORS issues, showing placeholder
+            document.getElementById('derivatives').innerHTML = `
+                <div style="color:#888;text-align:center;padding:20px;">
+                    <p>Funding rates require server-side proxy</p>
+                    <p style="margin-top:10px;font-size:11px;">Use CLI version for full derivatives data</p>
+                </div>
+            `;
+        }
+        
+        async function loadDeFi() {
+            const data = await fetchJSON(`${DEFILLAMA_API}/v2/chains`);
+            if (!data) return;
+            
+            const sorted = data.sort((a, b) => b.tvl - a.tvl).slice(0, 10);
+            
+            let html = '<table><tr><th>Chain</th><th style="text-align:right">TVL</th></tr>';
+            sorted.forEach(chain => {
+                html += `<tr>
+                    <td>${chain.name}</td>
+                    <td style="text-align:right">$${formatNumber(chain.tvl)}</td>
+                </tr>`;
+            });
+            html += '</table>';
+            
+            document.getElementById('defi').innerHTML = html;
+        }
+        
+        async function loadPolymarket() {
+            const data = await fetchJSON(`${POLYMARKET_API}/markets?closed=false&order=volume24hr&ascending=false&limit=5`);
+            if (!data) return;
+            
+            let html = '';
+            data.forEach(market => {
+                const prices = JSON.parse(market.outcomePrices || '[0.5]');
+                const yesPrice = (prices[0] * 100).toFixed(0);
+                const volume = market.volume24hr || 0;
+                
+                let question = market.question || 'Unknown';
+                if (question.length > 60) question = question.substring(0, 57) + '...';
+                
+                html += `<div class="polymarket-item">
+                    <div class="polymarket-question">${question}</div>
+                    <div class="polymarket-meta">
+                        <span class="positive">${yesPrice}% YES</span>
+                        <span style="color:#666">Vol: $${formatNumber(volume)}</span>
+                    </div>
+                </div>`;
+            });
+            
+            document.getElementById('polymarket').innerHTML = html;
+        }
+        
+        async function loadSignals(fearGreed) {
+            const signals = [];
+            
+            if (fearGreed <= 20) {
+                signals.push({ type: 'bullish', text: '🟢 EXTREME FEAR - Historically strong buy zone' });
+            } else if (fearGreed <= 35) {
+                signals.push({ type: 'neutral', text: '🟡 FEAR - Potential accumulation zone' });
+            } else if (fearGreed >= 80) {
+                signals.push({ type: 'bearish', text: '🔴 EXTREME GREED - Consider taking profits' });
+            }
+            
+            if (signals.length === 0) {
+                signals.push({ type: 'neutral', text: '⚪ No strong signals currently' });
+            }
+            
+            let html = signals.map(s => 
+                `<div class="signal signal-${s.type}">${s.text}</div>`
+            ).join('');
+            
+            document.getElementById('signals').innerHTML = html;
+        }
+        
+        async function loadAllData() {
+            document.getElementById('timestamp').textContent = new Date().toUTCString();
+            
+            const fg = await loadSentiment();
+            await Promise.all([
+                loadGlobalMarket(),
+                loadPrices(),
+                loadDerivatives(),
+                loadDeFi(),
+                loadPolymarket(),
+            ]);
+            await loadSignals(fg || 50);
+        }
+        
+        // Initial load
+        loadAllData();
+        
+        // Auto refresh every 60 seconds
+        setInterval(loadAllData, 60000);
+    </script>
+</body>
+</html>
